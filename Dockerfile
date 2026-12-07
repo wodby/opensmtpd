@@ -17,6 +17,18 @@ RUN set -eux; \
     upstream_version="${package_version%-r*}"; \
     upstream_version="${upstream_version%_p*}"; \
     test "${upstream_version}" = "${OPENSMTPD_VER}"; \
+    \
+    # Alpine busybox 1.37.0-r21 adds an unused klogd account with uid 100 and
+    # gid 101, which shifted the IDs the opensmtpd package assigns to smtpd and
+    # smtpq. Existing spool volumes are owned by the original IDs, so remove
+    # klogd and create both accounts with those IDs before installing.
+    if getent passwd klogd >/dev/null; then deluser klogd; fi; \
+    if getent group klogd >/dev/null; then delgroup klogd; fi; \
+    addgroup -g 101 -S smtpd; \
+    adduser -u 100 -S -D -H -h /dev/null -s /sbin/nologin -G smtpd -g "SMTP Daemon" smtpd; \
+    addgroup -g 102 -S smtpq; \
+    adduser -u 101 -S -D -H -h /dev/null -s /sbin/nologin -G smtpq -g "SMTPD Queue" smtpq; \
+    \
     apk add --no-cache -t opensmtpd-rundeps \
         libressl \
         make \

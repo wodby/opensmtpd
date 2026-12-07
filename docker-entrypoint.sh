@@ -8,6 +8,27 @@ fi
 
 chmod 711 /var/spool/smtpd
 
+# Repair spool ownership left by an image that assigned smtpd and smtpq
+# different IDs (7-r21 and 7-r22). smtpd refuses to start when the queue
+# directories are not owned by smtpq or the offline directory is not in the
+# smtpq group. Only mismatched entries are changed, so a correct spool is
+# left untouched.
+fix_spool_ownership() {
+    local dir
+
+    for dir in queue purge incoming temporary corrupt; do
+        if [[ -d "/var/spool/smtpd/${dir}" ]]; then
+            find "/var/spool/smtpd/${dir}" ! -user smtpq -exec chown smtpq {} +
+        fi
+    done
+
+    if [[ -d /var/spool/smtpd/offline ]]; then
+        find /var/spool/smtpd/offline ! -group smtpq -exec chgrp smtpq {} +
+    fi
+}
+
+fix_spool_ownership
+
 # The code of the file_env() function has been borrowed from
 # https://github.com/ix-ai/smtp/blob/master/entrypoint.sh
 # It is licensed under the MIT License, Copyright (c) 2018 Namshi
