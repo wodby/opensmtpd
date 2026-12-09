@@ -38,7 +38,7 @@ RUN set -eux; \
     mkdir -p /var/spool/smtpd
 
 ARG TARGETPLATFORM
-ARG GOTPL_VERSION=0.6.12
+ARG GOTPL_VERSION=0.6.13
 
 # gotpl renders the configuration templates in /etc/gotpl when the container starts.
 RUN set -ex; \
